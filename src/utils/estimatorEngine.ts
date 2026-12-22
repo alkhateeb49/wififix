@@ -1,7 +1,9 @@
 export type Home = 'small' | 'large' | 'floors' | 'villa';
 export type Usage = 'light' | 'medium' | 'heavy';
 export type Placement = 'center' | 'corner' | 'floor' | 'unsure';
-export interface Point { mbps?: number; ping?: number }
+export interface Point { down?: number; up?: number; ping?: number }
+export type AdviceKind = 'move' | 'mesh' | 'plan' | 'upload' | 'latency' | 'good';
+export interface Advice { kind: AdviceKind; title: string; text: string }
 export interface Inputs { home: Home; area?: number; people: number; devices: number; usage: Usage; peak: boolean; placement: Placement; near: Point; far: Point }
 
 export const DEFAULT_AREA: Record<Home, number> = { small: 90, large: 170, floors: 250, villa: 350 };
@@ -21,7 +23,7 @@ export function estimate(i: Inputs) {
   const high = TIERS[Math.min(t < 0 ? TIERS.length - 1 : t + 1, TIERS.length - 1)];
 
   // الاحتفاظ = سرعة أبعد غرفة ÷ السرعة قرب الراوتر
-  const n = i.near.mbps, f = i.far.mbps;
+  const n = i.near.down, f = i.far.down;
   const retention = n && n > 0 && f !== undefined && f >= 0 ? Math.min(f / n, 1) : null;
 
   const weakRoom = retention !== null && retention < 0.5;
@@ -44,7 +46,22 @@ export function estimate(i: Inputs) {
   const pingPen = Math.min(Math.max(ping - 30, 0) / 120, 1) * 20;
   const placePen = { center: 0, unsure: 5, corner: 10, floor: 15 }[i.placement];
   const score = Math.max(0, Math.round(100 - coveragePen - speedPen - pingPen - placePen));
-  const confidence = retention === null ? 'تقدير مبدئي — يحتاج قياس نقطتين' : 'تقدير أولي — ثقة متوسطة';
+  const confidence = retention === null ? 'دقة التقدير: مبدئية، قِس النقطتين لنتيجة أدق' : 'دقة التقدير: متوسطة';
 
-  return { active, perDevice, demand, low, high, retention, diagnosis, nodes, score, confidence } as const;
+  // النصائح: كل حالة لها نصيحة وصورة خاصة
+  const upNeed = { light: 3, medium: 5, heavy: 10 }[i.usage];
+  const MOVE = { corner: 'الراوتر في طرف البيت يُضيّع جزءاً من الإشارة خارج الجدران. انقله نحو الوسط وارفعه عن الأرض.', floor: 'ضعه في الطابق الأكثر استخداماً وقرب الدرج، واربط الطابق الآخر بكابل إن أمكن.', unsure: 'جرّب مكاناً وسط البيت على ارتفاع 1–2 متر، ثم أعد قياس الغرفة البعيدة.', center: '' };
+  const advice: Advice[] = [];
+  const badPlace = i.placement !== 'center';
+  if (nodes > 0) {
+    if (badPlace) advice.push({ kind: 'move', title: 'جرّب أولاً تغيير مكان الراوتر', text: `${MOVE[i.placement]} لا تشترِ أي جهاز قبل أن تعيد الفحص بعد النقل.` });
+    advice.push({ kind: 'mesh', title: `أضف ${nodes}${nodes === 4 ? '+' : ''} ${nodes === 1 ? 'نقطة تقوية' : 'نقاط تقوية'}`, text: 'اختر نظام شبكة (Mesh) يغطي البيت كشبكة واحدة، والأفضل ربط النقاط بكابل. المقوّي العادي قد يخفض السرعة إلى النصف.' });
+  } else if (badPlace && (retention === null || retention < 0.7)) advice.push({ kind: 'move', title: 'غيّر مكان الراوتر', text: MOVE[i.placement] });
+  else if (retention !== null && retention < 0.7) advice.push({ kind: 'move', title: 'ارفع الراوتر وأبعده عن العوائق', text: 'مكانه جيد، لكن ارفعه 1–2 متر وأبعده عن الخزائن والمعادن والمرايا والميكروويف.' });
+  if (slowLine) advice.push({ kind: 'plan', title: 'سرعة خطك أقل من حاجتك', text: `قراءة التنزيل بجانب الراوتر (${Math.round(n!)} Mbps) أقل من المناسب. قِس مرة بكابل مباشر، فإن بقيت منخفضة فاتصل بمزوّد الخدمة أو ارفع الباقة.` });
+  if (i.near.up !== undefined && i.near.up < upNeed) advice.push({ kind: 'upload', title: 'سرعة الرفع ضعيفة', text: `الرفع ${Math.round(i.near.up)} Mbps، ويُفضّل ${upNeed} على الأقل لاستخدامك. هذا يؤثر على المكالمات المرئية ورفع الملفات.` });
+  if (ping > 80) advice.push({ kind: 'latency', title: 'زمن الاستجابة مرتفع', text: `زمن الاستجابة (Ping) ${ping} ms، وهذا يسبب تقطيعاً في الألعاب والمكالمات. وصّل الأجهزة المهمة بكابل إن أمكن.` });
+  if (!advice.length) advice.push({ kind: 'good', title: 'وضع الواي فاي ممتاز', text: 'لا تحتاج لشراء أي شيء الآن. أعد الفحص إذا لاحظت بطئاً لاحقاً.' });
+
+  return { active, perDevice, demand, low, high, retention, diagnosis, nodes, score, confidence, advice: advice.slice(0, 3) } as const;
 }

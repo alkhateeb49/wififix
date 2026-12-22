@@ -18,18 +18,26 @@ export function Logo({ brand }: { brand: Brand }) {
   );
 }
 
-/** المشهد الافتراضي: مخطط بيت تنتشر منه حلقات الإشارة */
-function Scene() {
+const A = 'var(--accent)', W = '#8FB8B8';
+const Router = ({ x, y, dim }: { x: number; y: number; dim?: boolean }) => <rect x={x - 18} y={y - 9} width="36" height="18" rx="5" fill={dim ? W : A} opacity={dim ? 0.5 : 1} />;
+const Rings = ({ x, y, r = 30 }: { x: number; y: number; r?: number }) => (
+  <>{[0, 1, 2].map((k) => <motion.circle key={k} cx={x} cy={y} r={r + k * 34} fill="none" stroke={A} strokeWidth="3" animate={{ opacity: [0.1, 0.8, 0.1] }} transition={{ duration: 2.4, delay: k * 0.4, repeat: Infinity }} />)}</>
+);
+
+/** رسوم افتراضية لكل نصيحة. استبدلها بصورك من mediaSlots.ts */
+function Scene({ kind }: { kind: SlotName }) {
+  let body: ReactNode;
+  if (kind === 'move') body = <><Router x={85} y={60} dim /><motion.path d="M110 68 185 108" stroke={A} strokeWidth="4" strokeDasharray="8 8" fill="none" animate={{ strokeDashoffset: [0, -32] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }} /><Rings x={210} y={115} /><Router x={210} y={115} /></>;
+  else if (kind === 'mesh') body = <><path d="M210 115 85 60M210 115 330 165" stroke={W} strokeWidth="3" strokeDasharray="6 6" /><Rings x={85} y={60} r={14} /><Rings x={330} y={165} r={14} /><Router x={210} y={115} /><circle cx="85" cy="60" r="9" fill={A} /><circle cx="330" cy="165" r="9" fill={A} /></>;
+  else if (kind === 'plan') body = <><path d="M110 170A90 90 0 0 1 290 170" stroke={W} strokeWidth="14" fill="none" strokeLinecap="round" /><motion.line x1="200" y1="170" x2="200" y2="105" stroke={A} strokeWidth="6" strokeLinecap="round" style={{ originX: '200px', originY: '170px' }} initial={{ rotate: -70 }} animate={{ rotate: [-70, 50, 30] }} transition={{ duration: 2 }} /><circle cx="200" cy="170" r="10" fill={A} /></>;
+  else if (kind === 'upload') body = <><motion.path d="M140 160V70M118 92 140 68 162 92" stroke={A} strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" animate={{ y: [4, -6, 4] }} transition={{ duration: 1.6, repeat: Infinity }} /><motion.path d="M260 70V160M238 138 260 162 282 138" stroke="#fff" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" animate={{ y: [-4, 6, -4] }} transition={{ duration: 1.6, repeat: Infinity }} /></>;
+  else if (kind === 'latency') body = <motion.path d="M40 125H140L160 70 190 175 215 100 235 125H360" stroke={A} strokeWidth="5" fill="none" strokeLinejoin="round" pathLength={1} strokeDasharray={1} initial={{ strokeDashoffset: 1 }} animate={{ strokeDashoffset: [1, 0, 0] }} transition={{ duration: 2.2, repeat: Infinity }} />;
+  else if (kind === 'good') body = <><Rings x={200} y={112} r={36} /><circle cx="200" cy="112" r="34" fill={A} /><path d="m183 112 12 12 24-26" stroke="#0F2F33" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></>;
+  else body = <><Rings x={210} y={115} /><Router x={210} y={115} /><circle cx="80" cy="190" r="7" fill={W} /><circle cx="335" cy="190" r="7" fill={W} /></>;
   return (
-    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="h-full w-full bg-ink" aria-hidden>
-      <path d="M30 30H370V270H30ZM160 30V110M160 160V270M160 160H260M300 160H370" stroke="#8FB8B8" strokeWidth="5" fill="none" />
-      {[0, 1, 2].map((k) => (
-        <motion.circle key={k} cx="210" cy="115" fill="none" stroke="var(--accent)" strokeWidth="3"
-          initial={{ r: 30 + k * 40, opacity: 0.8 - k * 0.25 }}
-          animate={{ opacity: [0.15, 0.9, 0.15] }} transition={{ duration: 2.4, delay: k * 0.4, repeat: Infinity }} />
-      ))}
-      <rect x="192" y="107" width="36" height="18" rx="5" fill="var(--accent)" />
-      <circle cx="80" cy="225" r="7" fill="#8FB8B8" /><circle cx="335" cy="220" r="7" fill="#8FB8B8" />
+    <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" className="h-full w-full bg-ink" aria-hidden>
+      <path d="M20 20H380V205H20ZM150 20V85M150 130V205M150 130H260M300 130H380" stroke={W} strokeWidth="4" fill="none" opacity="0.35" />
+      {body}
     </svg>
   );
 }
@@ -38,21 +46,21 @@ export function EditableMediaSlot({ name }: { name: SlotName }) {
   const { src, alt, aspect } = mediaSlots[name];
   const [failed, setFailed] = useState(false);
   return (
-    <div className="overflow-hidden rounded-3xl" style={{ aspectRatio: aspect }}>
-      {src && !failed ? <img src={asset(src)} alt={alt} onError={() => setFailed(true)} className="h-full w-full object-cover" /> : <div role="img" aria-label={alt} className="h-full"><Scene /></div>}
+    <div className="overflow-hidden rounded-2xl" style={{ aspectRatio: aspect }}>
+      {src && !failed ? <img src={asset(src)} alt={alt} onError={() => setFailed(true)} className="h-full w-full object-cover" /> : <div role="img" aria-label={alt} className="h-full"><Scene kind={name} /></div>}
     </div>
   );
 }
 
-export function CountUp({ to }: { to: number }) {
+export function CountUp({ to, decimals = 0 }: { to: number; decimals?: number }) {
   const reduce = useReducedMotion();
-  const [v, setV] = useState(0);
+  const [v, setV] = useState(reduce ? to : 0);
   useEffect(() => {
-    if (reduce) return setV(to);
-    const a = animate(0, to, { duration: 1, onUpdate: (x) => setV(Math.round(x)) });
+    if (reduce) { setV(to); return; }
+    const a = animate(0, to, { duration: 1, onUpdate: setV });
     return () => a.stop();
   }, [to, reduce]);
-  return <span dir="ltr">{v}</span>;
+  return <span dir="ltr">{v.toFixed(decimals)}</span>;
 }
 
 export const Reveal = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
