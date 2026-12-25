@@ -4,6 +4,7 @@ import { brandConfig } from './config/brandConfig';
 import type { Inputs } from './utils/estimatorEngine';
 import Results from './components/Results';
 import Wizard from './components/Wizard';
+import AdBanner from './components/AdBanner';
 import { EditableMediaSlot, Logo } from './components/ui';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
           <Logo brand={brand} />
           <div><b className="block">{brand.nameAr}</b><span dir="ltr" className="text-x opacity-90">{brand.nameEn}</span></div>
         </header>
+        <AdBanner slot="slotTop" />
         <main>
           {view === 'hero' && (
             <div className="grid items-center gap-8 md:grid-cols-2">
@@ -33,6 +35,7 @@ export default function App() {
           {view === 'wizard' && <Wizard onDone={(i) => { setInputs(i); setView('results'); }} />}
           {view === 'results' && inputs && <Results inputs={inputs} brand={brand} onRestart={() => setView('wizard')} />}
         </main>
+        <AdBanner slot="slotBottom" />
       </div>
     </MotionConfig>
   );

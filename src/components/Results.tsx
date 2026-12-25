@@ -56,6 +56,13 @@ export default function Results({ inputs, brand, onRestart }: { inputs: Inputs; 
         {r.retention !== null && <p className="mt-4 text-sm">في أبعد غرفة تصل نحو {Math.round(r.retention * 100)}% من سرعة التنزيل التي بجانب الراوتر.</p>}
       </Reveal>
 
+      {r.channel && (
+        <Reveal className="md:col-span-2">
+          <h3 className="font-semibold">تداخل قنوات الواي فاي</h3>
+          <p className="my-2 text-2xl font-bold" style={{ color: { low: '#15803d', medium: '#b45309', high: '#b91c1c' }[r.channel.level] }}>{{ low: 'منخفض', medium: 'متوسط', high: 'مرتفع' }[r.channel.level]}</p>
+          <p className="text-sm">{r.channel.level === 'low' ? 'لا يظهر تداخل مهم من المعلومات التي أدخلتها.' : 'التداخل يبطّئ الشبكة حتى لو كانت الإشارة قوية. التفاصيل في التوصيات أدناه.'} هذا تقدير من معلوماتك، لأن المتصفح لا يستطيع مسح الشبكات المجاورة.</p>
+        </Reveal>
+      )}
       <h3 className="px-2 text-xl font-bold md:col-span-2">ماذا تفعل الآن؟</h3>
       {r.advice.map((a, k) => (
         <Reveal key={a.kind} className={`grid gap-4 ${r.advice.length % 2 && k === r.advice.length - 1 ? 'md:col-span-2 md:grid-cols-2' : ''}`}>
