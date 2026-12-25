@@ -16,7 +16,7 @@ export default function App() {
       <div style={{ '--primary': brand.primary, '--accent': brand.accent } as CSSProperties} className="mx-auto max-w-5xl px-4 py-5">
         <header className="mb-8 flex items-center gap-3">
           <Logo brand={brand} />
-          <div><b className="block">{brand.nameAr}</b><span dir="ltr" className="text-xs opacity-60">{brand.nameEn}</span></div>
+          <div><b className="block">{brand.nameAr}</b><span dir="ltr" className="text-x opacity-90">{brand.nameEn}</span></div>
         </header>
         <main>
           {view === 'hero' && (

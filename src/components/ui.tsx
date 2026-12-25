@@ -8,7 +8,7 @@ const asset = (s: string) => (s.startsWith('/') ? import.meta.env.BASE_URL + s.s
 export function Logo({ brand }: { brand: Brand }) {
   const [bad, setBad] = useState('');
   if (brand.logoUrl && bad !== brand.logoUrl)
-    return <img src={asset(brand.logoUrl)} alt={brand.nameAr} onError={() => setBad(brand.logoUrl)} className="h-10 w-10 object-contain" />;
+    return <img src={asset(brand.logoUrl)} alt={brand.nameAr} onError={() => setBad(brand.logoUrl)} className="h-20 w-20 object-contain" />;
   return (
     <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden>
       <path d="M4 19 20 5l16 14v17H4z" fill="var(--primary)" />
